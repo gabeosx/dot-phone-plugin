@@ -402,15 +402,41 @@ async def test_confirmation_timeout_preserves_primary_and_cannot_later_mutate_sn
     enable_confirmation(service, tmp_path)
     cid, _ = archive(service, brief)
     release, completed = threading.Event(), threading.Event()
+    confirmation_entered = asyncio.Event()
+    loop = asyncio.get_running_loop()
+    real_wait_for = asyncio.wait_for
+    real_recognize_once = audio_evidence._recognize_once
 
     def recognize(_pcm, directory):
         if directory != primary:
+            loop.call_soon_threadsafe(confirmation_entered.set)
             release.wait(timeout=1)
-            completed.set()
         return [{"start_ms": 0, "end_ms": 20, "text": "A completed observation."}]
 
+    def finish_recognition(*args):
+        try:
+            return real_recognize_once(*args)
+        finally:
+            completed.set()
+
+    async def wait_from_confirmation(awaitable, timeout):
+        # This case tests a completed primary followed by a slow confirmation.
+        # Start its unchanged 50 ms clock at that phase, not while the executor
+        # is still dispatching the primary. Primary timeouts have a separate test.
+        assert timeout == 0.05
+        task = asyncio.create_task(awaitable)
+        try:
+            await real_wait_for(confirmation_entered.wait(), timeout=1)
+        except BaseException:
+            task.cancel()
+            await asyncio.gather(task, return_exceptions=True)
+            raise
+        return await real_wait_for(task, timeout=timeout)
+
     monkeypatch.setattr(audio_evidence, "transcribe_recipient", recognize)
+    monkeypatch.setattr(audio_evidence, "_recognize_once", finish_recognition)
     monkeypatch.setattr(audio_evidence, "RECOGNITION_TIMEOUT_SECONDS", 0.05)
+    monkeypatch.setattr(audio_evidence.asyncio, "wait_for", wait_from_confirmation)
     try:
         result = await prepare_audio_evidence(service, service.call("owner", cid))
         assert result["status"] == "available"
@@ -418,7 +444,7 @@ async def test_confirmation_timeout_preserves_primary_and_cannot_later_mutate_sn
         frozen = json.dumps(result, sort_keys=True)
     finally:
         release.set()
-    await asyncio.to_thread(completed.wait, 1)
+    assert await asyncio.to_thread(completed.wait, 1)
     assert json.dumps(result, sort_keys=True) == frozen
 
 

@@ -78,14 +78,19 @@ def test_pipecat_supports_the_fixed_pillow_without_an_override():
     ("version", "allowed"),
     [("0.13.5", False), ("0.13.9", False), ("0.13.10", True), ("0.14.0", True), ("unknown", False)],
 )
-def test_uv_bootstrap_rejects_vulnerable_and_unrecognized_tools(tmp_path, version, allowed):
+def test_uv_bootstrap_rejects_vulnerable_and_unrecognized_tools(version, allowed):
     root = Path(__file__).resolve().parents[1]
-    fake = tmp_path / "uv"
-    fake.write_text(f"#!/bin/sh\necho 'uv {version}'\n")
-    fake.chmod(0o700)
+    # CI deliberately mounts /tmp noexec. Stub version output inside Bash,
+    # preserving that policy instead of executing a temporary fake binary.
     result = subprocess.run(
-        ["bash", str(root / "scripts/require-safe-uv.sh")],
-        env={**os.environ, "PATH": str(tmp_path) + os.pathsep + os.environ["PATH"]},
+        [
+            "bash",
+            "-c",
+            'uv() { printf "uv %s\\n" "$UV_FIXTURE_VERSION"; }; source "$1"',
+            "fixture",
+            str(root / "scripts/require-safe-uv.sh"),
+        ],
+        env={**os.environ, "UV_FIXTURE_VERSION": version},
         capture_output=True,
         text=True,
         check=False,

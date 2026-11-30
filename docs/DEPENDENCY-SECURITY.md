@@ -6,6 +6,49 @@ use fixed Pillow 13.0.0 with no vulnerability exceptions. Audit results describe
 the advisory feeds at review time and do not promise that dependencies will
 remain free of future findings.
 
+## November 30 candidate review
+
+uv 0.13.10 fixes ZIP payload obfuscation through conflicting compressed sizes
+([GHSA-vjvj-3m3f-fgmm](https://github.com/astral-sh/uv/security/advisories/GHSA-vjvj-3m3f-fgmm)).
+The affected range includes both the previous candidate's 0.13.9 and older
+local tools. Matching archive SHA-256 hashes alone do not prevent this issue:
+the vulnerable extractor and a seekable ZIP reader can interpret the same bytes
+differently. CI and the container stages now pin 0.13.10 and verified image
+digests. Both Python locks were regenerated with the patched validator and retain
+their exact package selections.
+
+The retained regression serves an inert synthetic wheel over loopback to exercise
+the streaming extractor, accepts its valid form, and rejects the conflicting
+central-directory size. It fails on verified 0.13.9 and the older local tool,
+and passes on 0.13.10 without importing fixture code or accessing a package index.
+Both the CI wrapper and pre-push hook reject vulnerable or unrecognized uv tools
+before they can download an interpreter or package. Use a verified uv 0.13.10 or
+newer on PATH; the isolated maintenance tool does not update host software.
+
+The advisory prose and official release identify 0.13.10 as fixed; the advisory
+API currently gives an inconsistent `patched_versions` value of `>0.13.10`.
+The release ancestry contains fix commit
+`ac154af9cfce6c0d8558fe683084831962f29d97`, and the old/new regression validates
+the affected behavior. Retain the original advisory and validation evidence.
+[Official fix](https://github.com/astral-sh/uv/pull/23332)
+[uv release](https://github.com/astral-sh/uv/releases/tag/0.13.10)
+
+The pinned setup-uv 10.4.0 manifest predates 0.13.10. CI therefore supplies the
+checksum-verified Linux x86_64 GNU archive digest explicitly and keeps
+`require-checksums` enabled. Linux GNU, Linux musl and macOS ARM archives match
+official release digests and sidecar checksums. The Python 3.13.18 container
+index digest is refreshed from its official registry; the Python patch version
+and Go 1.27.4 compiler pin are unchanged. Both actual rebuilt tunnel binaries
+pass govulncheck 1.10.0. The checksum-verified upstream report and its 15
+full-client/four runtime findings per Linux binary remain retained separately.
+
+Pipecat 1.17.0 remains the latest stable release and retains the documented media
+compatibility blocker; both projects keep 1.15.0 and Pillow 13.0.0. Other direct
+updates remain separate coherent upgrades, including SOXR 1.2.0's changed handling
+of ndarray subclasses. Rust 1.100.1 is a compiler regression repair; the optional
+native builder migration still requires ABI and asset validation. Required
+synthetic voice and final merge-commit validation remain release gates.
+
 ## November 23 candidate review
 
 Authlib advances to 1.9.10. The 1.9.9 release rejects confidential clients

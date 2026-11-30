@@ -41,7 +41,9 @@ compute, not Actions minutes.
 
 ## Validate before pushing
 
-Install the hook with `bash scripts/install-hooks.sh`. Commit candidate changes
+Use a verified uv 0.13.10 or newer on PATH before starting CI or pushing. The
+wrappers reject older bootstrappers before they can download packages. Install
+the hook with `bash scripts/install-hooks.sh`. Commit candidate changes
 before running `bash scripts/ci.sh`: this is the complete CI suite including all
 four live advisory audits, credential
 and source/history audits, build, JavaScript checks and both Linux amd64 container

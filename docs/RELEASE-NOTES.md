@@ -17,9 +17,11 @@
 - Patch OpenTelemetry API to 1.45.2 in both Python locks and OpenTelemetry Go
   core modules to 1.47.0 in the tunnel runtime. Add regressions for oversized
   trace metadata and JWE recipient limits.
-- Pin uv 0.13.9 and Python 3.13.18 containers by verified digests, including the
+- Pin uv 0.13.10 and Python 3.13.18 containers by verified digests, including the
   corrected certificate stores and Python's compromised-intermediate-key block.
-  Update CI's uv pin and managed Python together.
+  Update CI's uv pin and managed Python together. Reject vulnerable local uv
+  bootstrappers before CI or pushing, and cover conflicting ZIP sizes with an
+  inert streaming-wheel regression.
 - Build the connection binary from the checksum-pinned tunnel-client 0.0.21
   runtime source with patched Go module locks. The runtime supports the existing
   static-key Compose configuration and bundles licenses for its linked modules.

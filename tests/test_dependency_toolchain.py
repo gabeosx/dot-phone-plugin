@@ -1,6 +1,14 @@
 """Keep the certificate-trust security baseline in runtime and CI tooling."""
 
+import io
+import os
 import re
+import struct
+import subprocess
+import sys
+import threading
+import zipfile
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from importlib.metadata import PackageNotFoundError, requires
 from pathlib import Path
 
@@ -27,7 +35,11 @@ def test_ci_and_container_uv_pins_include_the_fixed_certificate_store():
     )
     assert setup["with"]["require-checksums"] is True
     version = Version(setup["with"]["version"])
-    assert version >= Version("0.13.4")
+    assert version >= Version("0.13.10")
+    assert re.fullmatch(r"[a-f0-9]{64}", setup["with"]["checksum"])
+    for name in ("scripts/ci.sh", ".github/hooks/pre-push"):
+        source = (root / name).read_text()
+        assert source.index("bash scripts/require-safe-uv.sh") < source.index("exec uv run")
     runner = (root / "scripts/ci-run.sh").read_text()
     assert f"uv=={version}" in runner
     native_python = re.search(r"--python (3\.\d+\.\d+)", runner)
@@ -60,3 +72,106 @@ def test_pipecat_supports_the_fixed_pillow_without_an_override():
         Requirement(raw) for raw in requirements if Requirement(raw).name.lower() == "pillow"
     )
     assert "13.0.0" in pillow.specifier
+
+
+@pytest.mark.parametrize(
+    ("version", "allowed"),
+    [("0.13.5", False), ("0.13.9", False), ("0.13.10", True), ("0.14.0", True), ("unknown", False)],
+)
+def test_uv_bootstrap_rejects_vulnerable_and_unrecognized_tools(tmp_path, version, allowed):
+    root = Path(__file__).resolve().parents[1]
+    fake = tmp_path / "uv"
+    fake.write_text(f"#!/bin/sh\necho 'uv {version}'\n")
+    fake.chmod(0o700)
+    result = subprocess.run(
+        ["bash", str(root / "scripts/require-safe-uv.sh")],
+        env={**os.environ, "PATH": str(tmp_path) + os.pathsep + os.environ["PATH"]},
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    assert (result.returncode == 0) == allowed, result.stderr
+
+
+def test_uv_rejects_conflicting_wheel_zip_sizes(tmp_path):
+    class StreamingBuffer(io.BytesIO):
+        def seek(self, *args):
+            raise OSError("stream is not seekable")
+
+    buffer = StreamingBuffer()
+    info = "dots_uv_zip_fixture-0.0.0.dist-info/"
+    with zipfile.ZipFile(buffer, "w", compression=zipfile.ZIP_DEFLATED) as archive:
+        archive.writestr("dots_uv_zip_fixture/data.txt", "Synthetic inert archive fixture.\n")
+        archive.writestr(
+            info + "METADATA", "Metadata-Version: 2.1\nName: dots-uv-zip-fixture\nVersion: 0.0.0\n"
+        )
+        archive.writestr(
+            info + "WHEEL", "Wheel-Version: 1.0\nRoot-Is-Purelib: true\nTag: py3-none-any\n"
+        )
+        archive.writestr(info + "RECORD", "")
+    raw = bytearray(buffer.getvalue())
+    wheel = tmp_path / "dots_uv_zip_fixture-0.0.0-py3-none-any.whl"
+    wheel.write_bytes(raw)
+
+    class WheelServer(BaseHTTPRequestHandler):
+        def log_message(self, *args):
+            pass
+
+        def do_HEAD(self):
+            if self.path != "/" + wheel.name:
+                self.send_error(404)
+                return
+            self.send_response(200)
+            self.send_header("Content-Length", str(wheel.stat().st_size))
+            self.end_headers()
+
+        def do_GET(self):
+            if self.path != "/" + wheel.name:
+                self.send_error(404)
+                return
+            body = wheel.read_bytes()
+            self.send_response(200)
+            self.send_header("Content-Type", "application/octet-stream")
+            self.send_header("Content-Length", str(len(body)))
+            self.end_headers()
+            self.wfile.write(body)
+
+    with ThreadingHTTPServer(("127.0.0.1", 0), WheelServer) as server:
+        threading.Thread(target=server.serve_forever, daemon=True).start()
+
+        def install(target):
+            return subprocess.run(
+                [
+                    "uv",
+                    "--no-cache",
+                    "pip",
+                    "install",
+                    "--no-index",
+                    "--no-deps",
+                    "--python",
+                    sys.executable,
+                    "--target",
+                    str(target),
+                    f"http://127.0.0.1:{server.server_port}/{wheel.name}",
+                ],
+                capture_output=True,
+                text=True,
+                check=False,
+            )
+
+        try:
+            valid = install(tmp_path / "valid")
+            assert valid.returncode == 0, valid.stderr
+            assert (
+                tmp_path / "valid/dots_uv_zip_fixture/data.txt"
+            ).read_text() == "Synthetic inert archive fixture.\n"
+            central = raw.index(b"PK\x01\x02")
+            assert struct.unpack_from("<H", raw, central + 8)[0] & 8  # Uses a data descriptor.
+            size = struct.unpack_from("<I", raw, central + 20)[0]
+            struct.pack_into("<I", raw, central + 20, size - 1)
+            wheel.write_bytes(raw)
+            malformed = install(tmp_path / "malformed")
+            assert malformed.returncode != 0, "uv accepted conflicting ZIP compressed sizes"
+            assert "conflicting compressed sizes" in malformed.stderr.lower(), malformed.stderr
+        finally:
+            server.shutdown()

@@ -55,6 +55,7 @@ def supported(context):
             {
                 "claim_index": 0,
                 "status": "supported",
+                "claim_scope": "business_fact",
                 "criterion_met": True,
                 "evidence_id": context["recipient_evidence"][0]["id"],
                 "reason": "The complete claim is supported.",
@@ -162,6 +163,7 @@ async def test_genuine_balance_conflict_stays_unresolved_without_reopening(
                     {
                         "claim_index": 0,
                         "status": "conflict",
+                        "claim_scope": "business_fact",
                         "criterion_met": False,
                         "evidence_id": "",
                         "reason": "Proposed 180 differs from the observed 184; no clarification.",
@@ -229,6 +231,7 @@ async def test_partial_report_preserves_supported_balance_without_making_behavio
         {
             "claim_index": 1,
             "status": "unverified",
+            "claim_scope": "business_fact",
             "criterion_met": False,
             "evidence_id": "",
             "reason": "No single recipient quote establishes caller behavior.",
@@ -569,6 +572,7 @@ async def test_competing_transcriptions_reach_reasoner_without_rewriting_either_
                 {
                     "claim_index": 0,
                     "status": "supported",
+                    "claim_scope": "business_fact",
                     "criterion_met": True,
                     "evidence_id": independent["id"],
                     "reason": "The complete independent observation supports the original interpretation; native ASR differs.",
@@ -620,6 +624,7 @@ async def test_actual_later_correction_and_pending_status_remain_visible_to_reas
                 {
                     "claim_index": 0,
                     "status": "conflict",
+                    "claim_scope": "business_fact",
                     "criterion_met": False,
                     "evidence_id": "",
                     "reason": "A later recipient correction identifies 184 as pending, not available.",
@@ -817,6 +822,7 @@ async def test_a_fixed_claim_can_cite_conditions_split_across_adjacent_audio_seg
                 {
                     "claim_index": 0,
                     "status": "supported",
+                    "claim_scope": "business_fact",
                     "criterion_met": True,
                     "evidence_id": window["id"],
                     "reason": "The contiguous observation contains the amount and its conditions.",

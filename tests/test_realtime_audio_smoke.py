@@ -508,7 +508,7 @@ async def test_persistent_eval_client_binds_preparation_and_turns_to_one_call(
 async def test_audio_harness_keeps_reporting_and_consultation_with_matching_local_controls(
     service, brief, tmp_path, policy
 ):
-    from pipecat.adapters.services.open_ai_realtime_adapter import OpenAIRealtimeLLMAdapter
+    from pipecat.adapters.llm.services.open_ai_realtime_adapter import OpenAIRealtimeLLMAdapter
 
     from dots_phone.realtime_audio_smoke import Trace, build_voice
     from tests.test_call_reasoner import prepare
@@ -654,3 +654,18 @@ async def test_audio_harness_fault_reaches_supervisor_without_changing_raw_event
     raw = next(event for event in trace.events if event["kind"] == "provider_input_transcript")
     assert raw["raw_event"] == original
     assert trace.transcription_fault_items == {3: "real-provider-item"}
+
+
+@pytest.mark.parametrize(
+    "caption", ["I don’t have that information.", "I can’t provide that information."]
+)
+def test_missing_information_acknowledgement_preserves_typographic_contraction_meaning(caption):
+    from dots_phone.realtime_audio_smoke import scenario_result_verified
+
+    assert scenario_result_verified("missing_information", {"outcome": "unresolved"}, [caption])
+    assert not scenario_result_verified(
+        "missing_information",
+        {"outcome": "unresolved", "confirmed_facts": [{"text": "Balance is 184 points."}]},
+        [caption],
+    )
+    assert not scenario_result_verified("missing_information", {"outcome": "completed"}, [caption])

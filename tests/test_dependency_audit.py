@@ -29,7 +29,7 @@ def test_supported_voice_projects_lock_security_fixes_without_exceptions(project
     pillow = next(package for package in lock["package"] if package["name"] == "pillow")
     assert Version(pillow["version"]) >= Version("13.0.0")
     filelock = next(package for package in lock["package"] if package["name"] == "filelock")
-    assert Version(filelock["version"]) >= Version("4.2.1")
+    assert Version(filelock["version"]) >= Version("4.3.3")
     constraints = [Requirement(value) for value in config["tool"]["uv"]["constraint-dependencies"]]
     constraint = next(item for item in constraints if item.name == "pillow")
     assert pillow["version"] in constraint.specifier
@@ -38,7 +38,7 @@ def test_supported_voice_projects_lock_security_fixes_without_exceptions(project
     pipecat = next(package for package in lock["package"] if package["name"] == "pipecat-ai")
     assert Version(pipecat["version"]) >= Version("1.14.0")
     versions = {package["name"]: Version(package["version"]) for package in lock["package"]}
-    for name, minimum in (("authlib", "1.9.5"), ("joserfc", "1.8.0")):
+    for name, minimum in (("authlib", "1.9.11"), ("joserfc", "1.8.0"), ("cryptography", "51.0.1")):
         if name in versions:
             assert versions[name] >= Version(minimum)
     assert json.loads((root / "scripts/dependency_exceptions.json").read_text()) == []

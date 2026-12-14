@@ -374,3 +374,94 @@ suppressed by the current policy.
 Owner: the release maintainer. Before each release, rerun all four live advisory
 audits and check Pipecat's Pillow constraint. Rebuild existing environments and
 containers from these lockfiles before relying on the dependency update.
+
+
+## December 14 recovery and security maintenance
+
+The unpushed December 7 temporary checkout and its local CI logs were removed by
+temporary-file cleanup. That incomplete CI run is not a passing gate. The existing
+PR candidate was recovered into a persistent isolated worktree, with the earlier
+security pins and regression sources recovered from the retained validation image.
+Fresh validation is required before this reconstructed candidate is pushed.
+
+Both Python locks retain Pillow 13.0.0 and Pipecat 1.15.0, and now select
+filelock 4.3.3 and cryptography 51.0.1; the application pins Authlib 1.9.11.
+[Authlib 1.9.11](https://github.com/authlib/authlib/releases/tag/v1.9.11) fixes
+[unbounded JWS signatures](https://github.com/advisories/GHSA-7j7q-pr24-2r3f),
+[shared claim-validation hooks](https://github.com/advisories/GHSA-j9px-qhmf-w8c3),
+[authorization callbacks without a code](https://github.com/advisories/GHSA-2c3j-qwxw-7hg9),
+and [executable display metadata](https://github.com/advisories/GHSA-vg67-6p2g-mfhc).
+The tests preserve bounded valid signatures, repeated claim validation, ordinary
+authorization-code exchange and HTTPS metadata while rejecting the unsafe cases.
+[Cryptography 51.0.1](https://cryptography.io/en/latest/changelog/#v51-0-1)
+retains valid DNS and IP certificate verification while rejecting IP literals
+misrepresented as DNS identities; its wheels carry the reviewed OpenSSL fixes.
+[Filelock 4.3.3](https://github.com/tox-dev/filelock/releases/tag/4.3.3) removes
+the symlink-target existence oracle after lock creation is denied. The regression
+keeps regular locking working and checks both existing and absent protected
+targets, without touching their contents. Nine new cases fail against the older
+Authlib 1.9.10, cryptography 50.0.2 and filelock 4.2.1; all fifteen security cases
+pass against the selected versions. No advisory exception was added.
+
+The newer filelock 4.5.3 includes lease and soft-lock changes outside this
+coherent security repair; it remains a separate compatibility upgrade. Both live
+PyPI and OSV feeds are checked for both frozen projects. A complete lookup of all
+27 direct packages is retained separately from those advisory results.
+
+Pipecat 1.18.0 remains the latest stable release. Its December 7 attempt with
+explicit SOXR input resampling produced eight media failures and 23 passes from
+excess output duration/waveform; 29 protocol passes did not clear those failures.
+The factory no longer accepts the old selector, and output resampling needs a
+coordinated migration. Both projects keep 1.15.0; no acoustic assertion is relaxed
+and the unchanged failed upgrade is not repeated as a new validation attempt.
+
+[uv 0.13.15](https://github.com/astral-sh/uv/releases/tag/0.13.15) fixes trusted
+publishing host-policy handling and interrupted-download validation. No proxy or
+attestation preview is enabled here. All uv image stages pin OCI index
+`9e1afff0fa28872489c48436636abdb8b81f1a7cb4ad2052e73cb28b834f0027`.
+[setup-uv 10.4.2](https://github.com/astral-sh/setup-uv/releases/tag/v10.4.2)
+is immutable at `36300bab3f61b84e19f32b6bd26b7897f3c7e951`; its checksum manifest
+predates 0.13.15, so CI explicitly supplies the verified GNU archive SHA-256
+`0bfe1e1319fcf977189b2cae1e39de6525f9412714a580b5c6d209d03e7dceab`
+and keeps `require-checksums: true`. GNU, musl and macOS ARM archives match both
+official release asset digests and sidecars. The local bootstrap guard and inert
+streaming ZIP regression remain unchanged. Host tools are not upgraded.
+
+### Tunnel runtime and Go fixes
+
+The connection image builds checksum-verified official
+[tunnel-client 0.0.23](https://github.com/openai/tunnel-client/releases/tag/v0.0.23)
+runtime source `72a71696e39463b60e1b9a9eb87fe98d75c3aec1`, archive SHA-256
+`6a20a2f360a38dac8221b34060e8fdd1817c7522de202b10e8daf7e0939ec9fb`.
+The source-export manifest confirms that commit. The official report and VEX
+were independently checked against both release asset digests and SHA256SUMS.
+Their Linux entries retain **24 full-client, seven narrow-runtime and 24
+runtime-cloudflared findings per architecture**, with VEX under investigation.
+These findings remain recorded; checksums and Python audits do not clear them.
+
+Two new runtime findings,
+[GO-2026-7051](https://vuln.go.dev/ID/GO-2026-7051.json) and
+[GO-2026-7052](https://vuln.go.dev/ID/GO-2026-7052.json), affect IDNA processing
+and HTTP trailer handling in Go and x/net. The source is built with
+[Go 1.27.5](https://go.dev/doc/devel/release#go1.27.5), immutable image index
+`116c17d8c68fa18fe4d06e6701246279c4640780f2b45d91282fa33b3bc8e3b1`,
+and x/net 0.64.0 (which requires x/sys 0.50.0). OpenTelemetry core/SDK 1.47.0
+remains patched. The retained older runtime has six reachable standard-library findings in the
+current database, including both new IDs above. Both actual rebuilt Linux
+binaries pass current govulncheck 1.11.0 with zero findings independently. Module locks, linked licenses and Go build metadata remain
+in the image. Full-client/cloudflared distributions are not shipped by this image.
+
+The upstream [gateway migration guide](https://github.com/openai/tunnel-client/blob/v0.0.23/docs/routing-correction.md#upgrading-a-gateway-that-redirects-uploads)
+requires direct progress and final upload routes. Network-disabled probes on the
+actual old and new images confirm successful direct progress/final uploads and
+exactly one tool execution. On both new Linux architectures, a same-host 307
+upload redirect reaches no redirect target; the old image forwards both uploads
+with fictional bearer/shard credentials. The original command shard token is
+retained for uploads. No real control plane, provider, telephone or account is
+contacted by these probes. The runtime uses no dashboard/admin configuration;
+healthz/readyz are unchanged and both pass.
+
+The rebuilt runtime's scan and protocol evidence is a separate security gate.
+Final local CI, actual pre-push checks, independent GitHub CI, package/license
+audits, isolated installation and all six required live synthetic voice checks
+still gate publication. Skips and missing evidence never count as voice passes.

@@ -9,26 +9,30 @@
   reports now record the installed Pipecat version instead of a stale constant.
 - Pipecat now supports Pillow 13. Replace its upstream requirement override with
   the same exact secure Pillow constraint in both frozen projects.
-- Upgrade Authlib to 1.9.10 and transitive joserfc to 1.8.0. Cover unsigned JWS,
+- Upgrade Authlib to 1.9.11 and transitive joserfc to 1.8.0. Cover unsigned JWS,
   oversized input, OpenSSH public-key confusion, and private registration keys
   with regression checks.
+- Upgrade cryptography to 51.0.1 and filelock to 4.3.3. Regress DNS/IP
+  certificate identities and lock-file symlink information disclosure.
 - Upgrade PyYAML to 6.0.4 to bound repeated merge-key expansion and Standard
   Webhooks to 1.3.0 for binary payload signatures and signature rotation parsing.
 - Patch OpenTelemetry API to 1.45.2 in both Python locks and OpenTelemetry Go
   core modules to 1.47.0 in the tunnel runtime. Add regressions for oversized
   trace metadata and JWE recipient limits.
-- Pin uv 0.13.10 and Python 3.13.18 containers by verified digests, including the
+- Pin uv 0.13.15 and Python 3.13.18 containers by verified digests, including the
   corrected certificate stores and Python's compromised-intermediate-key block.
   Update CI's uv pin and managed Python together. Reject vulnerable local uv
   bootstrappers before CI or pushing, and cover conflicting ZIP sizes with an
   inert streaming-wheel regression.
-- Build the connection binary from the checksum-pinned tunnel-client 0.0.21
+- Build the connection binary from the checksum-pinned tunnel-client 0.0.23
   runtime source with patched Go module locks. The runtime supports the existing
   static-key Compose configuration and bundles licenses for its linked modules.
+  Use Go 1.27.5 and x/net 0.64.0 for the December security fixes. Streaming
+  progress and final uploads reject redirects without repeating tool execution.
 - Disable installed Codex plugins in scoped call workers while retaining the
   explicitly authorized read-only connector tools. Keep rejecting workers that
   expose unexpected MCP tools.
-- Refresh immutable GitHub Action pins to checkout 7.0.1, setup-uv 10.4.0 and
+- Refresh immutable GitHub Action pins to checkout 7.0.1, setup-uv 10.4.2 and
   upload-artifact 7.0.2 for the hosted Ubuntu runner. Require a known uv
   checksum before installation.
 - Record the vendored voice harness's official upstream revision and retained
@@ -43,7 +47,7 @@
 - Require the full shared CI suite locally before every push; install the
   repository pre-push hook and see [maintenance](DEPENDENCY-MAINTENANCE.md).
 - Add weekly dependency discovery and validation-gated maintenance releases.
-- Update transitive filelock to 4.2.1 in both lockfiles to resolve three security
+- Update transitive filelock to 4.3.3 in both lockfiles to resolve the reviewed security
   advisories; see [dependency security](DEPENDENCY-SECURITY.md).
 
 # Dots Phone v0.3.3

@@ -7,21 +7,21 @@ import tarfile
 import urllib.request
 
 url = (
-    "https://github.com/openai/tunnel-client/releases/download/v0.0.21/"
-    "tunnel-client-runtime-source-v0.0.21.tar.gz"
+    "https://github.com/openai/tunnel-client/releases/download/v0.0.23/"
+    "tunnel-client-runtime-source-v0.0.23.tar.gz"
 )
 with urllib.request.urlopen(url, timeout=60) as response:
     archive = response.read()
-if hashlib.sha256(archive).hexdigest() != "6dc0a82093a4d8d0f40ff3fcc3f0e7e20fc40d1492780f80089a2ccb95d0df18":
+if hashlib.sha256(archive).hexdigest() != "6a20a2f360a38dac8221b34060e8fdd1817c7522de202b10e8daf7e0939ec9fb":
     raise ValueError("Tunnel runtime source checksum does not match")
 with tarfile.open(fileobj=io.BytesIO(archive), mode="r:gz") as source:
     source.extractall("/src", filter="data")
 PY
 
-FROM --platform=$BUILDPLATFORM golang:1.27.4-alpine@sha256:70bd7ddea8b6cbe5d6943cde279d6b67feb10cc924fb9100d1d8757c1575b280 AS build
+FROM --platform=$BUILDPLATFORM golang:1.27.5-alpine@sha256:116c17d8c68fa18fe4d06e6701246279c4640780f2b45d91282fa33b3bc8e3b1 AS build
 ENV GOTOOLCHAIN=local
 WORKDIR /src
-COPY --from=source /src/tunnel-client-runtime-source-v0.0.21/ ./
+COPY --from=source /src/tunnel-client-runtime-source-v0.0.23/ ./
 COPY tunnel-runtime/go.mod tunnel-runtime/go.sum ./
 RUN go mod download && go mod verify
 ARG TARGETOS
@@ -31,7 +31,7 @@ set -eu
 export CGO_ENABLED=0 GOOS="$TARGETOS" GOARCH="$TARGETARCH"
 mkdir -p /out/licenses/modules
 go build -mod=readonly -trimpath -buildvcs=false \
-    -ldflags '-X github.com/openai/tunnel-client/pkg/version.Flavor=runtime -X github.com/openai/tunnel-client/pkg/version.GitSHA=714f2d67844b660af25754f1d19b0360b346b13b' \
+    -ldflags '-X github.com/openai/tunnel-client/pkg/version.Flavor=runtime -X github.com/openai/tunnel-client/pkg/version.GitSHA=72a71696e39463b60e1b9a9eb87fe98d75c3aec1' \
     -o /out/tunnel-client ./cmd/client-runtime
 cp LICENSE NOTICE /out/licenses/
 go version -m /out/tunnel-client > /out/licenses/build-info.txt

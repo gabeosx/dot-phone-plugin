@@ -24,6 +24,7 @@ from dots_phone.service import ACTIVE, TERMINAL, Refused, digest
 class ClaimVerdict(StrictModel):
     claim_index: int = Field(ge=0, le=7)
     status: Literal["supported", "unverified", "conflict"]
+    claim_scope: Literal["business_fact", "procedural_obstacle", "unrelated"]
     criterion_met: bool
     evidence_id: str = Field(pattern=r"^(?:[0-9a-f]{16})?$")
     reason: str = Field(min_length=1, max_length=240)
@@ -68,7 +69,20 @@ this supported claim, together with other supported claims for the SAME criterio
 fulfills its entire approved completion description. A greeting, an interim status,
 or pending/lifetime points can be true without establishing the requested current
 available balance. Unsupported/conflicting claims must have criterion_met false.
-For a declined outcome, judge the refusal honestly; do not invent the requested result.
+Classify claim_scope independently from whether a statement is true. business_fact
+means the requested business information or a supported partial answer to the SAME
+approved criterion. procedural_obstacle means a verification requirement, unavailable
+prerequisite or other explanation of why that information could not be obtained;
+it belongs in unresolved questions, not confirmed business facts. unrelated means
+that the claim does not address the approved request. A truthful verification
+obstacle is not a balance answer. If the approved request itself asks about
+verification requirements, those requirements can instead be business_fact.
+Only business_fact may have criterion_met true. Preserve supported partial
+business facts even when criterion_met is false; do not discard useful interim
+information merely because the overall request remains unresolved.
+For a declined outcome, judge the requested business refusal honestly; it can be
+business_fact without supplying the originally requested answer. Do not invent
+that answer or classify a missing prerequisite as a confirmed answer.
 Status supported requires an actual catalog
 evidence_id; all other statuses require an empty evidence_id and a specific reason.
 Consider the entire catalog, including later corrections and conflicting statements.
@@ -166,6 +180,11 @@ def reviewed_conclusion(call, verdicts, entries=None, audio_observation=None):
         if verdict.status == "supported":
             if verdict.evidence_id not in catalog:
                 raise Refused("review cites unobserved evidence")
+            if verdict.claim_scope != "business_fact":
+                if verdict.criterion_met:
+                    raise Refused("nonbusiness claim cannot satisfy a completion criterion")
+                unknowns.append(f"{claim['criterion_id']}: {verdict.reason}"[:240])
+                continue
             facts.append(Evidence(text=claim["text"], quote=catalog[verdict.evidence_id]))
             if verdict.criterion_met:
                 supported.add(claim["criterion_id"])

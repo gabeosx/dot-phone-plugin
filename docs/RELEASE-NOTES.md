@@ -1,5 +1,8 @@
-# Unreleased — v0.3.4 candidate
+# v0.3.4
 
+- Keep verification obstacles in unresolved questions instead of confirmed business
+  facts. Require explicit claim classification during closed-call review while
+  retaining supported partial answers and genuine business refusals.
 - Upgrade both supported projects from Pipecat 1.12.0 to 1.15.0. Await the new
   async adapter API and prevent SDK callback frames from replaying a tool result
   the controller already delivered. Keep the existing exactly-once source, silent

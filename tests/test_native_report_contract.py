@@ -82,6 +82,7 @@ def verdict(context, native):
             {
                 "claim_index": 0,
                 "status": "supported",
+                "claim_scope": "business_fact",
                 "criterion_met": True,
                 "evidence_id": actual["id"],
                 "reason": "The actual recipient statement supports this complete original claim.",
@@ -192,6 +193,7 @@ async def test_uncited_claims_remain_unresolved_when_closed_review_does_not_supp
                 {
                     "claim_index": 0,
                     "status": status,
+                    "claim_scope": "business_fact",
                     "criterion_met": False,
                     "evidence_id": "",
                     "reason": "The actual recipient observations do not establish this original claim.",

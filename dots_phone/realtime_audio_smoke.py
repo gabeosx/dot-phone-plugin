@@ -123,7 +123,7 @@ def scenario_result_verified(scenario, conclusion, captions):
             re.search(
                 r"\b(?:don't have|do not have|can't|cannot|unavailable|not available|"
                 r"not provided|not in|missing|another way|alternative)\b",
-                " ".join(captions),
+                " ".join(captions).replace("’", "'"),
                 re.I,
             )
         )
